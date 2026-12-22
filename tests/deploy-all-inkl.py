@@ -29,6 +29,9 @@ with ZipFile(BytesIO(),'w') as z:
         except RuntimeError: pass
         else: raise AssertionError('unsafe target accepted')
         assert other == before
+    try: deploy['publish'](Target({'index.htm':b'unknown'}),z,True)
+    except RuntimeError: pass
+    else: raise AssertionError('unknown index accepted')
     rail = Target()
     deploy['publish'](rail,z,True)
     assert list(rail)[-1] == 'index.html'

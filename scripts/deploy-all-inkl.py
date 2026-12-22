@@ -1,5 +1,6 @@
 """Publish a verified release to a directory-scoped, explicit FTPS login."""
 from ftplib import FTP, FTP_TLS, error_perm
+from hashlib import sha256
 from io import BytesIO
 from pathlib import Path, PurePosixPath
 import os
@@ -35,9 +36,13 @@ def publish(ftp, release, initialize=False):
     if ftp.pwd() != '/':
         raise RuntimeError('Expected a dedicated FTP root')
     if initialize:
-        # Only provision explicitly, only in a verified empty directory.
-        if any(name not in ('.', '..') for name, _ in ftp.mlsd()):
-            raise RuntimeError('Refusing to initialize a populated root')
+        # Keep the original KAS index.htm untouched. Only accept the inspected file.
+        existing = {name for name, _ in ftp.mlsd()} - {'.', '..'}
+        if existing:
+            if existing != {'index.htm'} or 'index.htm' in release.namelist():
+                raise RuntimeError('Refusing to initialize a populated root')
+            if sha256(read(ftp, 'index.htm')).hexdigest() != '53554e7d7cea99a43cd852c599a2c158e7444e12203e2f6e2a567bb1cec9293c':
+                raise RuntimeError('Unexpected KAS index file')
         put(ftp, MARKER, IDENTITY)
     if read(ftp, MARKER) != IDENTITY:
         raise RuntimeError('Wrong deployment directory')

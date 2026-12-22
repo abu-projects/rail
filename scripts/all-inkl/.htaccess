@@ -6,6 +6,7 @@ AddType image/webp .webp
 AddType text/markdown .md
 AddCharset UTF-8 .md .html
 RewriteEngine On
+RewriteRule ^index\.htm$ / [R=302,L]
 # Preserve HTTP validation for certificate provisioning.
 RewriteCond %{HTTPS} !=on
 RewriteCond %{SERVER_PORT} =80
