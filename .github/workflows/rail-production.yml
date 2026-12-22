@@ -36,6 +36,7 @@ jobs:
         env:
           PHP_FPM: /usr/sbin/php-fpm8.3
         run: |
+          python3 scripts/build-cloudflare.py
           node --test tests/*.mjs
           python3 scripts/build-all-inkl.py
           for file in scripts/all-inkl/*.php; do php -l "$file"; done
