@@ -1,0 +1,52 @@
+name: Deploy railcycles.ch to ALL-INKL
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      initialize:
+        description: 'First deployment only, initialize an empty dedicated Rail directory'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: rail-production
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && github.repository == 'abu-projects/rail'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    environment:
+      name: rail-production
+      url: https://railcycles.ch/
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+      - name: Install isolated test server
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq apache2-bin media-types php8.3-fpm php8.3-mbstring
+      - name: Test the production archive
+        env:
+          PHP_FPM: /usr/sbin/php-fpm8.3
+        run: |
+          node --test tests/*.mjs
+          python3 scripts/build-all-inkl.py
+          for file in scripts/all-inkl/*.php; do php -l "$file"; done
+          python3 tests/all-inkl.py
+          python3 tests/deploy-all-inkl.py
+      - name: Publish through verified FTPS
+        env:
+          ALL_INKL_FTP_HOST: ${{ secrets.ALL_INKL_FTP_HOST }}
+          ALL_INKL_FTP_USER: ${{ secrets.ALL_INKL_FTP_USER }}
+          ALL_INKL_FTP_PASSWORD: ${{ secrets.ALL_INKL_FTP_PASSWORD }}
+          RAIL_INITIALIZE: ${{ (inputs.initialize || vars.RAIL_BOOTSTRAP_SHA == github.sha) && 'yes' || 'no' }}
+        run: |
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          python3 scripts/deploy-all-inkl.py

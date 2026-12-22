@@ -4,6 +4,7 @@ from html import escape
 from hashlib import sha256
 import json
 import struct
+import os
 from seo import META, metadata, discovery
 from agent_ready import build as build_agent_resources
 
@@ -123,6 +124,18 @@ SPECS = {
  },
 }
 PRICES = {'truischjanid':'2’500','lopper':'3’100','muetterschwandenberg':'3’100','wichelsee':'2’500'}
+if os.environ.get('RAIL_HOSTING') == 'all-inkl':
+ for language, contact, hosting in [
+  ('de', 'Dein Name, deine E-Mail-Adresse, das gewählte Modell und deine Nachricht werden per E-Mail an RAIL Cycles gesendet. Die Website führt keine eigene Nachrichtendatenbank. Eine Kopie bleibt im Postfach. Bitte sende keine sensiblen Daten.',
+   'ALL-INKL.COM stellt diese Website und das E-Mail-Postfach bereit. Der Server verarbeitet technische Verbindungsdaten wie IP-Adresse und Zugriffszeit zur Auslieferung und Absicherung der Website.'),
+  ('en', 'Your name, email address, selected model and message are emailed to RAIL Cycles. The website does not keep a message database. A copy remains in the mailbox. Please do not send sensitive information.',
+   'ALL-INKL.COM hosts this website and mailbox. The server processes connection data such as IP addresses and access times to deliver and protect the website.'),
+ ]:
+  sections = COPY[language]['privacy_sections']
+  for index, (title, _) in enumerate(sections):
+   if title in ('Kontakt per E-Mail', 'Email enquiries', 'Hosting'):
+    sections[index] = (title, hosting if title == 'Hosting' else contact)
+
 for lang in COPY:
  COPY[lang]['privacy_sections'][0] = ('Kontakt' if lang=='de' else 'Contact', 'Bei Fragen zum Datenschutz nutze bitte das Kontaktformular. RAIL Cycles kommt aus der Zentralschweiz.' if lang=='de' else 'For privacy questions, please use the contact form. RAIL Cycles is based in Central Switzerland.')
  COPY[lang]['privacy_sections'][-1] = ('Deine Anliegen' if lang=='de' else 'Your requests', 'Für Auskunft, Berichtigung oder Löschung deiner personenbezogenen Daten kannst du dich über das Kontaktformular melden.' if lang=='de' else 'For access, correction or deletion of your personal data, please get in touch using the contact form.')

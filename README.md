@@ -1,5 +1,19 @@
 # RAIL Cycles
 
+## ALL-INKL release
+
+Build with `python3 scripts/build-all-inkl.py`. This generates `output/railcycles-all-inkl.zip` in a temporary build tree without modifying the Cloudflare site. The ZIP contains the public assets, localized HTML and Markdown, Apache rules, and PHP 8.1+ handlers. PHP needs mbstring and a configured local mail transport. The recipient and sender are both `tech@railcycles.ch`. The submitted address is used only for Reply-To. A successful form response means the server accepted the message for delivery.
+
+Run `python3 tests/all-inkl.py` on macOS with Apache and PHP-FPM or Ubuntu with `PHP_FPM` set to the PHP-FPM executable. It uses loopback ports and a fake sendmail command. Run `python3 tests/deploy-all-inkl.py` for the directory and update checks.
+
+### Automatic deployment
+
+The production workflow runs on pushes to main. Restrict the GitHub environment `rail-production` to main and store `ALL_INKL_FTP_HOST`, `ALL_INKL_FTP_USER`, and `ALL_INKL_FTP_PASSWORD` there. Use an explicit FTPS login limited to `/railcycles.ch/` with a certificate-matching KAS hostname. Never use the hosting account root. The first manual run with `initialize` selected requires an empty directory. Later runs require the Rail marker in that directory. The workflow verifies each uploaded file before renaming it and publishes the homepage last. It leaves unrelated files untouched. To roll back, revert the relevant changes on main and verify the resulting deployment.
+
+Before cutover, verify the new origin with both hostnames and a valid TLS certificate, prepare the mailbox, preserve any required DNS records and coordinate DNSSEC with the registrar. Keep the old origin available during propagation. Test actual delivery to the new mailbox after activation. The workflow does not change DNS, initiate a transfer or create mailboxes.
+
+## Legacy Cloudflare deployment and project history
+
 This repository contains two static site versions:
 
 - [Original site](https://abu-projects.github.io/rail/) — `index.html` at the repository root.

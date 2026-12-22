@@ -1,0 +1,31 @@
+Options -Indexes -MultiViews
+DirectoryIndex index.html
+ErrorDocument 404 /404.html
+AddType image/avif .avif
+AddType image/webp .webp
+AddType text/markdown .md
+AddCharset UTF-8 .md .html
+RewriteEngine On
+# Preserve HTTP validation for certificate provisioning.
+RewriteCond %{HTTPS} !=on
+RewriteCond %{SERVER_PORT} =80
+RewriteCond %{HTTP_HOST} ^(?:www\.)?railcycles\.ch$ [NC]
+RewriteRule !^\.well-known/acme-challenge/ https://railcycles.ch%{REQUEST_URI} [R=302,L]
+
+RewriteRule ^(?:enquiry\.html|rail\.php|contact\.php|mcp\.php)$ - [R=404,L]
+RewriteRule (^|/)\.(?!well-known/) - [F,L]
+RewriteRule ^(?:api/contact|api/catalog|mcp)$ rail.php [END]
+RewriteRule ^(?:index(?:\.html)?|en/(?:index(?:\.html)?)?|(?:en/)?[a-z-]+(?:\.html)?)?$ rail.php [END]
+<Files "api-catalog">
+  ForceType application/linkset+json
+</Files>
+Header set Access-Control-Allow-Origin "*" "expr=%{REQUEST_URI} =~ m#^/\.well-known/#"
+<FilesMatch "\.(avif|webp|jpg|png|woff2|svg)$">
+  Header set Cache-Control "public, max-age=604800"
+</FilesMatch>
+<FilesMatch "^home\.(css|js)$">
+  Header set Cache-Control "public, max-age=31536000, immutable"
+</FilesMatch>
+<Files "404.html">
+  Header always set X-Robots-Tag "noindex"
+</Files>
